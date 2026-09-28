@@ -20,7 +20,7 @@ export default modifier(function toasterHammer(element, positional, named) {
       return;
     }
 
-    this.setXPosition(event.deltaX);
+    setXPosition(event.deltaX);
   }
 
   function dragEnd() {

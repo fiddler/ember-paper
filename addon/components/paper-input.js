@@ -69,16 +69,17 @@ export default class extends Component.extend(FocusableMixin, ValidationMixin) {
     return isEmpty(this.label) || this.focused;
   }
 
-  // elementId can be set from outside and it will override the computed value.
-  // Please check the deprecations for further details
-  // https://deprecations.emberjs.com/v3.x/#toc_computed-property-override
+  // An explicit @inputElementId wins. The default must differ from elementId:
+  // the component root (md-input-container) already carries that id, and
+  // duplicated DOM ids are invalid.
+  @tracked _inputElementId;
+
   get inputElementId() {
-      return `${this.elementId}`;
+    return this._inputElementId ?? `input-${this.elementId}`;
   }
 
   set inputElementId(value) {
-    // To make sure the context updates properly, We are manually set value using @ember/object#set as recommended.
-    this.elementId = value;
+    this._inputElementId = value;
   }
 
   get currentLength() {

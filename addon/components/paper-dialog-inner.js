@@ -41,24 +41,29 @@ export default Component.extend(Translate3dMixin, {
     this._super(...arguments);
     this.checkContentOverflow();
     // content overflow might change depending on load of images inside dialog.
-    let imageElements = this.element.querySelectorAll('img');
+    this._imageElements = this.element.querySelectorAll('img');
     this._checkContentOverflowOnLoad = bind(this, this.checkContentOverflow);
-    imageElements.forEach((image) => {
+    this._imageElements.forEach((image) => {
       image.addEventListener('load', this._checkContentOverflowOnLoad);
     });
 
   },
 
   willDestroyElement() {
-    this._super(...arguments);
-    let imageElements = this.element.querySelectorAll('img');
-    imageElements.forEach((image) => {
+    // Profile navigation can detach the original images before teardown.
+    // Remove listeners from the nodes we subscribed to, not the current DOM.
+    this._imageElements.forEach((image) => {
       image.removeEventListener('load', this._checkContentOverflowOnLoad);
     });
+    this._imageElements = null;
     this._checkContentOverflowOnLoad = null;
+    this._super(...arguments);
   },
 
   checkContentOverflow() {
+    if (this.isDestroying || this.isDestroyed || !this.element) {
+      return;
+    }
     let content = this.element.querySelector('md-dialog-content');
     if (content) {
       this.set('contentOverflow', content.scrollHeight > content.clientHeight);
