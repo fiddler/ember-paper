@@ -6,7 +6,7 @@ import { tagName, layout } from '@ember-decorators/component';
 import { computed, action } from '@ember/object';
 
 import { next, scheduleOnce } from '@ember/runloop';
-import { nextTick } from 'ember-css-transitions/utils/transition-utils';
+import { computeTimeout, nextTick } from 'ember-css-transitions/utils/transition-utils';
 
 import { ESCAPE, LEFT_ARROW, UP_ARROW, RIGHT_ARROW, DOWN_ARROW, ENTER } from 'ember-paper/utils/key-constants';
 
@@ -60,6 +60,10 @@ class PaperSelectEbdContent extends Component {
   }
 
   afterAnimateIn(dropdownElement) {
+    // The list can be closed again, or torn down, before this runs.
+    if (this.isDestroyed || this.isDestroying || !dropdownElement.isConnected) {
+      return;
+    }
     this.dropdown.actions.reposition();
     this.set('isActive', true);
     this.focusItem(dropdownElement);
@@ -76,6 +80,8 @@ class PaperSelectEbdContent extends Component {
 
     let clone = dropdownElement.cloneNode(true);
     clone.id = `${clone.id}--clone`;
+    // The clone only plays the leave animation, so it must not take clicks.
+    clone.style.pointerEvents = 'none';
     parentElement.appendChild(clone);
 
     clone.children[0].children[0].scrollTop = dropdownElement.children[0].children[0].scrollTop;
@@ -85,10 +91,23 @@ class PaperSelectEbdContent extends Component {
     if (!this.isDestroyed) {
       this.set('isActive', false);
       clone.classList.add('md-leave');
-      waitForAnimations(clone, function() {
-        clone.classList.remove('md-active');
-        parentElement.removeChild(clone);
-      });
+      let fallbackTimer;
+      let removeClone = function() {
+        clearTimeout(fallbackTimer);
+        if (clone.parentElement === parentElement) {
+          clone.classList.remove('md-active');
+          parentElement.removeChild(clone);
+        }
+      };
+      // `transitionend` never fires for a list closed before its opening
+      // animation started: the clone is already transparent, so nothing fades
+      // and it would stay in the DOM for the rest of the session.
+      let timeout = computeTimeout(clone);
+      if (!isFinite(timeout) || timeout < 0) {
+        timeout = 0;
+      }
+      fallbackTimer = setTimeout(removeClone, timeout + 50);
+      waitForAnimations(clone, removeClone);
     } else {
       parentElement.removeChild(clone);
     }

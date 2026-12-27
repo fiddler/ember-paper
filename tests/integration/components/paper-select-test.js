@@ -40,6 +40,35 @@ module('Integration | Component | paper-select', function(hooks) {
     assert.dom('md-backdrop').doesNotExist();
   });
 
+  test('leave animation clone is inert and removed when the list closes before it is shown', async function(assert) {
+    await render(hbs`<PaperSelect @placeholder="Size" @options={{this.sizes}} @selected={{this.selectedSize}} @onChange={{fn (mut this.selectedSize)}} as |size|>
+      {{size}}
+    </PaperSelect>`);
+
+    // Close the list once it has its position, before the opening animation starts.
+    await new Promise((resolve) => {
+      let observer = new MutationObserver(() => {
+        let list = document.querySelector('.md-select-menu-container');
+        if (!list || list.style.display !== 'block') {
+          return;
+        }
+        observer.disconnect();
+        assert.dom(list).doesNotHaveClass('md-active');
+        document.querySelector('md-backdrop').click();
+        resolve();
+      });
+      observer.observe(document.body, { attributeFilter: ['style'], childList: true, subtree: true });
+      find('md-select').click();
+    });
+
+    let clone = await waitUntil(() => document.querySelector('[id$="--clone"]'), { timeout: 2000 });
+    assert.equal(window.getComputedStyle(clone).pointerEvents, 'none');
+
+    // The list was never visible, so nothing fades and `transitionend` never fires.
+    await waitUntil(() => !document.querySelector('[id$="--clone"]'), { timeout: 2000 });
+    assert.dom('[id$="--clone"]', document).doesNotExist();
+  });
+
   test('it can select an option', async function(assert) {
     await render(hbs`<PaperSelect @disabled={{this.disableSelect}} @placeholder="Size" @options={{this.sizes}} @selected={{this.selectedSize}} @onChange={{fn (mut this.selectedSize)}} as |size|>
       {{size}}
