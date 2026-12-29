@@ -93,7 +93,7 @@ export default class PaperRadioGroup extends Component.extend(FocusableMixin) {
     }
 
     let childRadio = this.enabledChildRadios[index];
-    childRadio.set('focused', true);
+    childRadio.element?.focus();
     invokeAction(this, 'onChange', childRadio.get('value'));
   }
 }

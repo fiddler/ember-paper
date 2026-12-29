@@ -185,6 +185,35 @@ module('Integration | Component | paper-radio-group', function(hooks) {
     assert.equal(this.groupValue, '2');
   });
 
+  test('options are tab stops, Space selects and arrow keys move the focus', async function(assert) {
+    assert.expect(6);
+
+    await render(hbs`
+      <PaperRadioGroup @groupValue={{this.groupValue}} @onChange={{fn (mut this.groupValue)}} as |group|>
+        <group.radio @value="1">
+          Radio button 1
+        </group.radio>
+        <group.radio @value="2">
+          Radio button 2
+        </group.radio>
+        <group.radio @value="3" @disabled={{true}}>
+          Radio button 3
+        </group.radio>
+      </PaperRadioGroup>
+    `);
+
+    assert.dom('md-radio-group').doesNotHaveAttribute('tabindex');
+    assert.dom('md-radio-button:first-of-type').hasAttribute('tabindex', '0');
+    assert.dom('md-radio-button:last-of-type').hasAttribute('tabindex', '-1');
+
+    await triggerKeyEvent('md-radio-button:first-of-type', 'keypress', 32);
+    assert.equal(this.groupValue, '1');
+
+    await triggerKeyEvent('md-radio-button:first-of-type', 'keydown', 40);
+    assert.equal(this.groupValue, '2');
+    assert.dom('md-radio-button:nth-of-type(2)').isFocused();
+  });
+
   /* test('the `onChange` action is mandatory for paper-radio-group', function(assert) {
     assert.expect(1);
 
